@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aissata Dicko - Portfolio</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --background-color: #ecf0f1;
+            --text-color: #34495e;
+            --card-background: #ffffff;
+            --shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 60px 20px;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 3em;
+            font-weight: 300;
+        }
+        header p {
+            font-size: 1.2em;
+            margin: 10px 0 0;
+        }
+        .contact-info {
+            margin-top: 20px;
+        }
+        .contact-info a {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            font-size: 1.1em;
+            transition: color 0.3s;
+        }
+        .contact-info a:hover {
+            color: var(--secondary-color);
+        }
+        section {
+            padding: 60px 0;
+            border-bottom: 1px solid #bdc3c7;
+        }
+        section:last-of-type {
+            border-bottom: none;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+            color: var(--primary-color);
+            position: relative;
+        }
+        h2::after {
+            content: '';
+            width: 60px;
+            height: 4px;
+            background: var(--secondary-color);
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: -10px;
+        }
+        .card {
+            background: var(--card-background);
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        #about .card {
+            text-align: center;
+        }
+        #about p {
+            font-size: 1.1em;
+            max-width: 800px;
+            margin: 0 auto 20px auto;
+        }
+        .superpowers {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        .superpower {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+        .timeline {
+            position: relative;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .timeline::after {
+            content: '';
+            position: absolute;
+            width: 3px;
+            background-color: var(--primary-color);
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            margin-left: -1.5px;
+        }
+        .timeline-item {
+            padding: 10px 40px;
+            position: relative;
+            background-color: inherit;
+            width: 50%;
+        }
+        .timeline-item.left {
+            left: 0;
+            padding-right: 60px;
+        }
+        .timeline-item.right {
+            left: 50%;
+            padding-left: 60px;
+        }
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            right: -10px;
+            background-color: var(--background-color);
+            border: 4px solid var(--secondary-color);
+            top: 25px;
+            border-radius: 50%;
+            z-index: 1;
+        }
+        .timeline-item.right::after {
+            left: -10px;
+        }
+        .timeline-content {
+            padding: 20px;
+            background-color: var(--card-background);
+            border-radius: 6px;
+            box-shadow: var(--shadow);
+        }
+        .timeline-content h3 {
+            margin-top: 0;
+            color: var(--secondary-color);
+        }
+        .timeline-content .date {
+            font-size: 0.9em;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .project-card {
+            background: var(--card-background);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .project-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        .project-content {
+            padding: 20px;
+        }
+        .project-content h3 {
+            margin-top: 0;
+            color: var(--secondary-color);
+        }
+        .project-content a {
+            color: var(--secondary-color);
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .skill {
+            background-color: var(--card-background);
+            padding: 12px 25px;
+            border-radius: 6px;
+            box-shadow: var(--shadow);
+            font-weight: 500;
+        }
+        .education-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        footer {
+            background-color: var(--primary-color);
+            color: white;
+            text-align: center;
+            padding: 30px 20px;
+        }
+        footer p {
+            margin: 0;
+        }
+        @media screen and (max-width: 800px) {
+            .timeline::after {
+                left: 20px;
+            }
+            .timeline-item {
+                width: 100%;
+                padding-left: 60px;
+                padding-right: 10px;
+            }
+            .timeline-item.left, .timeline-item.right {
+                left: 0;
+            }
+            .timeline-item::after {
+                left: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Aissata Dicko</h1>
+        <p>Project Manager | Digital Skills & Entrepreneurship Trainer | Research Assistant</p>
+        <div class="contact-info">
+            <a href="mailto:aissatadicko225@gmail.com">aissatadicko225@gmail.com</a> |
+            <a href="tel:+18623815957">+1 862-381-5957</a> |
+            <a href="https://www.linkedin.com/in/aissata-d-97554bb0" target="_blank">LinkedIn</a>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <section id="about">
+            <h2>About Me</h2>
+            <div class="card">
+                [cite_start]<p>Passionate about digital inclusion, driven by change, and dedicated to empowering women and youth. [cite: 2]</p>
+                <div class="superpowers">
+                    <span class="superpower">Strong Communication</span>
+                    <span class="superpower">Active Listening</span>
+                    <span class="superpower">Teamwork Optimization</span>
+                    <span class="superpower">Persuasive</span>
+                    <span class="superpower">Conflict Resolution</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="experience">
+            <h2>Work Experience</h2>
+            <div class="timeline">
+                <div class="timeline-item right">
+                    <div class="timeline-content">
+                        <h3>Graduate Instructional Design Assistant</h3>
+                        <div class="date">Jan 2025 - Present | West Chester University, PA</div>
+                        [cite_start]<p>Support the development of online courses, assist in organizing workshops, and contribute to research for TLC initiatives. [cite: 4, 5]</p>
+                    </div>
+                </div>
+                <div class="timeline-item left">
+                    <div class="timeline-content">
+                        <h3>National Specialist</h3>
+                        <div class="date">Jul 2024 - Dec 2024 | Revenue Development Foundation, Côte d'Ivoire</div>
+                        [cite_start]<p>Supported the rollout of a digital tax collection system [cite: 7][cite_start], serving as the main field liaison with municipalities and training local staff[cite: 8, 9].</p>
+                    </div>
+                </div>
+                <div class="timeline-item right">
+                    <div class="timeline-content">
+                        <h3>Country Manager</h3>
+                        <div class="date">Jan 2023 - Jul 2024 | Women Investments Club, Côte d'Ivoire</div>
+                        [cite_start]<p>Coordinated club activities, organized events, and managed the women entrepreneurs training academy. [cite: 13]</p>
+                    </div>
+                </div>
+                 <div class="timeline-item left">
+                    <div class="timeline-content">
+                        <h3>Chief of Staff</h3>
+                        <div class="date">Jan 2021 - Dec 2022 | Enval Group, Côte d'Ivoire</div>
+                        <p>Collaborated with the CEO on strategy, managed internal/external communications, and provided recommendations to improve teamwork.</p>
+                    </div>
+                </div>
+                <div class="timeline-item right">
+                    <div class="timeline-content">
+                        <h3>Project Management Officer (Part-time)</h3>
+                        <div class="date">Jan 2021 - Present | BABYLAB, Côte d'Ivoire</div>
+                        [cite_start]<p>Designing project proposals, implementing projects, fundraising, and providing entrepreneurship training using methods like Design Thinking. [cite: 15]</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="projects">
+            <h2>Key Projects</h2>
+            <div class="projects-grid">
+                <div class="project-card">
+                    <div class="project-content">
+                        <h3>BINKADY 3.0</h3>
+                        <p>A project to fight the spread of online Fake News among young people. My role was Project Initiator and Coordinator.</p>
+                        <a href="https://www.facebook.com/techcampci/posts/pfbid02M7y2EQFPGi1ZbD9rZqrRBX17eAiPsdgkJdhSLqjZs2YLMf5P9twcfFYRnjDikyp61" target="_blank">View Project</a>
+                    </div>
+                </div>
+                <div class="project-card">
+                    <div class="project-content">
+                        <h3>GLOBE 2020</h3>
+                        <p>Served as a Research Assistant for the Global Leadership and Organizational Behavior Effectiveness research project.</p>
+                        <a href="https://globeproject.com/about" target="_blank">Learn More</a>
+                    </div>
+                </div>
+                <div class="project-card">
+                    <div class="project-content">
+                        <h3>Digital Campaign Tools Trainer</h3>
+                        [cite_start]<p>Coached and trained French-speaking participants on digital campaign tools for social movements with Social Movement Technologies. [cite: 17]</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="skills">
+            <h2>Digital Skills</h2>
+            <div class="skills-list">
+                <span class="skill">Project Management</span>
+                <span class="skill">HTML/CSS</span>
+                <span class="skill">PHP</span>
+                <span class="skill">WordPress/Wix</span>
+                <span class="skill">MS Project</span>
+                <span class="skill">AWS Cloud</span>
+                <span class="skill">Social Media Management</span>
+                <span class="skill">Microsoft Office Suite</span>
+                <span class="skill">Kobo Toolbox</span>
+                <span class="skill">Slack</span>
+                <span class="skill">Hootsuite</span>
+            </div>
+        </section>
+
+        <section id="education">
+            <h2>Education & Key Certifications</h2>
+            <div class="education-grid">
+                <div class="card">
+                    <h3>Education</h3>
+                    <p><strong>Professional Bachelor's, Project Management</strong><br>UNESCO Chair for the Culture of Peace</p>
+                    <p><strong>Associate Degree, Web Programming</strong><br>Agence Universitaire de la francophonie (AUF)-SIMPLON</p>
+                    <p><strong>Associate Degree, Human Resources</strong><br>Saint Jacques Institute</p>
+                </div>
+                <div class="card">
+                    <h3>Certifications & Training</h3>
+                    <p><strong>Professional Scrum Master (Scrum.org)</strong></p>
+                    <p><strong>AWS Certified Cloud Practitioner</strong></p>
+                    [cite_start]<p><strong>Techcamp on Fight Against Online Misinformation</strong> [cite: 22]</p>
+                    <p><strong>YALI RLC Dakar - Public Management</strong></p>
+                    <p><strong>SUSI Women Leadership Program</strong></p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <footer>
+        <p>Let's Connect!</p>
+        <div class="contact-info">
+             <a href="mailto:aissatadicko225@gmail.com">aissatadicko225@gmail.com</a> |
+            <a href="https://www.linkedin.com/in/aissata-d-97554bb0" target="_blank">LinkedIn Profile</a>
+        </div>
+        <p>&copy; 2025 Aissata Dicko</p>
+    </footer>
+
+</body>
+</html>
