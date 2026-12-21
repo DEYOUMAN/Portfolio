@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Système &amp; coûts</h1>
+<div class="card"><h2>Vérifications</h2>
+<table>{% for c in checks %}<tr><td>{{ c.name }}</td>
+<td><span class="pill {{ 'ok' if c.ok else ('err' if c.required else 'warn') }}">{{ 'OK' if c.ok else ('Requis' if c.required else 'Facultatif') }}</span></td>
+<td class="muted">{{ c.detail }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Journal d'utilisation des API (200 derniers appels)</h2>
+<p class="muted">Chaque appel externe est journalisé. Les API payantes sont bloquées sauf si <code>ALLOW_PAID_APIS=true</code>.</p>
+<table><tr><th>Date</th><th>Fournisseur</th><th>Opération</th><th>Projet</th><th>Coût</th><th></th></tr>
+{% for e in entries %}<tr><td class="muted">{{ e.ts }}</td><td>{{ e.provider }}</td><td>{{ e.operation }}</td>
+<td class="muted">{{ e.job_id }}</td><td>${{ '%.4f'|format(e.cost_usd) }}</td><td>{{ '' if e.ok else '⚠' }} {{ e.note }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Aucun appel.</td></tr>{% endfor %}</table></div>
+{% endblock %}

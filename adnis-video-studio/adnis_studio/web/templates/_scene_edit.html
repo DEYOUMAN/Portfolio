@@ -1,0 +1,17 @@
+<div class="scene">
+  <div class="scene-head">
+    <strong>{{ sc.id }}</strong>
+    <span class="muted">~{{ sc.est_seconds }} s</span>
+    <label style="margin:0;font-weight:400"><input type="checkbox" name="delete_{{ sc.id }}" value="1"> supprimer</label>
+  </div>
+  <div class="row">
+    <div><label>Section</label><select name="section_{{ sc.id }}">{% for s in sections %}<option {{ 'selected' if s==sc.section }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><label>Visuel</label><select name="visual_{{ sc.id }}">{% for v in ('video','image','card') %}<option {{ 'selected' if v==sc.visual_type }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Chapitre YouTube</label><input type="text" name="chapter_{{ sc.id }}" value="{{ sc.chapter or '' }}"></div>
+  </div>
+  <label>Narration</label><textarea name="narration_{{ sc.id }}">{{ sc.narration }}</textarea>
+  <div class="row">
+    <div><label>Texte à l'écran</label><input type="text" name="text_{{ sc.id }}" value="{{ sc.on_screen_text }}"></div>
+    <div><label>Recherche visuels (anglais, virgules)</label><input type="text" name="terms_{{ sc.id }}" value="{{ sc.search_terms|join(', ') }}"></div>
+  </div>
+</div>

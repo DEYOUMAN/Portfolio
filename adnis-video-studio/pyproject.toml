@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adnis-video-studio"
+version = "0.1.0"
+description = "ADNIS Video Studio: owned article -> storyboard -> narrated MP4 -> thumbnail/metadata -> WordPress draft (human approval required)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary - ADNIS" }
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.9",
+  "httpx>=0.27",
+  "beautifulsoup4>=4.12",
+  "pypdf>=4.0",
+  "python-docx>=1.1",
+  "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+adnis-studio = "adnis_studio.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["adnis_studio*"]
+
+[tool.setuptools.package-data]
+adnis_studio = ["web/templates/*.html", "web/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

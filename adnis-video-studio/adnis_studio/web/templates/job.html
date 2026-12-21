@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ st.title }} · ADNIS Video Studio{% endblock %}
+{% block content %}
+{% set assets = st.assets or {} %}
+{% set prog = st.progress or {} %}
+<h1>{{ st.title }}</h1>
+<p class="muted">{{ preset.label }} · {{ preset.resolution[0] }}×{{ preset.resolution[1] }}{{ ' (mode PC modeste)' if st.low_resource }}
+ · droits : {{ st.rights.label }} (confirmé par {{ st.rights.confirmed_by }}) · <code>{{ st.id }}</code></p>
+
+<div class="card" id="status-card">
+  <div class="row" style="align-items:center">
+    <div><span class="pill {{ 'err' if st.status=='error' else 'ok' if st.status in ('approved','wordpress_draft') else 'warn' if st.status=='waiting_quota' else '' }}" id="status-pill">{{ status_fr.get(st.status, st.status) }}</span>
+      {% if running %}<span class="muted" id="prog-label"> {{ prog.stage }} {{ prog.done }}/{{ prog.total }}</span>{% endif %}</div>
+    <div>{% if running %}<div class="progress"><div id="prog-bar" style="width:{{ (100*prog.done/prog.total) if prog.total else 5 }}%"></div></div>{% endif %}</div>
+  </div>
+  {% if st.error %}<div class="notice err">{{ st.error }}</div>{% endif %}
+  {% if sb and sb.warnings %}{% for w in sb.warnings %}<div class="notice">{{ w }}</div>{% endfor %}{% endif %}
+  {% if sb and sb.fact_check %}<details open><summary>À vérifier avant publication ({{ sb.fact_check|length }})</summary>
+    <ul>{% for f in sb.fact_check %}<li>{{ f }}</li>{% endfor %}</ul></details>{% endif %}
+  <form method="post" action="/jobs/{{ st.id }}/run" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+    <button name="stage" value="all" {{ 'disabled' if running }}>Tout générer</button>
+    <button class="secondary" name="stage" value="rebuild" {{ 'disabled' if running or not sb }}>Reconstruire (après modifications)</button>
+    <button class="secondary" name="stage" value="media" {{ 'disabled' if running or not sb }}>Visuels manquants</button>
+    <button class="secondary" name="stage" value="render_long" {{ 'disabled' if running or not sb }}>Rendre la vidéo</button>
+    <button class="secondary" name="stage" value="render_short" {{ 'disabled' if running or not sb }}>Rendre le short</button>
+  </form>
+  <nav class="steps"><a href="#storyboard">1. Script</a><a href="#media">2. Visuels</a><a href="#outputs">3. Vidéo &amp; fichiers</a><a href="#publish">4. Validation &amp; WordPress</a><a href="#history">Historique</a></nav>
+</div>
+
+<div class="card" id="storyboard">
+  <h2>1. Script &amp; storyboard</h2>
+  <form method="post" action="/jobs/{{ st.id }}/storyboard/generate" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <button class="secondary" name="mode" value="gemini" {{ 'disabled' if running or not gemini }}>Régénérer avec Gemini</button>
+    <button class="secondary" name="mode" value="offline" {{ 'disabled' if running }}>Régénérer hors ligne</button>
+  </form>
+  <details><summary>Coller mon propre script (un paragraphe = une scène)</summary>
+    <form method="post" action="/jobs/{{ st.id }}/storyboard/generate">
+      <textarea name="script_text" rows="8"></textarea><button name="mode" value="manual">Utiliser ce script</button></form>
+  </details>
+  {% if sb %}
+  <p class="muted">Générateur : {{ sb.generator }} · {{ sb.scenes|length }} scènes · durée estimée {{ '%.1f'|format(sb.est_total_seconds/60) }} min</p>
+  <form method="post" action="/jobs/{{ st.id }}/storyboard/save">
+    <div class="row">
+      <div><label>Titre de l'article / vidéo</label><input type="text" name="title" value="{{ sb.title }}"></div>
+      <div><label>Titre YouTube (≤100)</label><input type="text" name="youtube_title" value="{{ sb.youtube_title }}" maxlength="100"></div>
+    </div>
+    <div class="row">
+      <div><label>Méta-description SEO (≤160)</label><input type="text" name="summary" value="{{ sb.summary }}" maxlength="160"></div>
+      <div><label>Texte de la miniature</label><input type="text" name="thumbnail_text" value="{{ sb.thumbnail_text or sb.title }}"></div>
+    </div>
+    <label>Introduction de la description YouTube</label><textarea name="youtube_description">{{ sb.youtube_description }}</textarea>
+    <div class="row">
+      <div><label>Tags (virgules)</label><input type="text" name="tags" value="{{ sb.tags|join(', ') }}"></div>
+      <div><label>Sources (une par ligne)</label><textarea name="sources" rows="2">{{ sb.sources|join('\n') }}</textarea></div>
+    </div>
+    <h3 style="margin-top:16px">Vidéo longue</h3>
+    {% for sc in sb.scenes %}
+      {% include "_scene_edit.html" %}
+    {% endfor %}
+    <details class="scene"><summary>+ Ajouter une scène (avant l'appel à l'action)</summary>
+      <div class="row"><div><label>Section</label><select name="new_section">{% for s in sections %}<option {{ 'selected' if s=='lesson' }}>{{ s }}</option>{% endfor %}</select></div>
+      <div><label>Texte à l'écran</label><input type="text" name="new_text"></div>
+      <div><label>Recherche visuels</label><input type="text" name="new_terms"></div></div>
+      <label>Narration</label><textarea name="new_narration"></textarea>
+    </details>
+    <h3 style="margin-top:16px">Short vertical (45–60 s)</h3>
+    {% for sc in sb.short.scenes %}
+      {% include "_scene_edit.html" %}
+    {% endfor %}
+    <p><button {{ 'disabled' if running }}>Enregistrer le script</button>
+      <span class="muted">Puis « Reconstruire » : seules les scènes modifiées sont refaites.</span></p>
+  </form>
+  {% else %}<p class="muted">Le script est en cours de génération…</p>{% endif %}
+</div>
+
+{% if sb %}
+<div class="card" id="media">
+  <h2>2. Visuels par scène</h2>
+  <p class="muted">Ordre : médiathèque → cache → Pixabay/Pexels → carte de marque. Remplacez un visuel en téléversant le vôtre, en choisissant dans la médiathèque ou en relançant une recherche.</p>
+  <div class="grid">
+  {% for sc in sb.scenes + sb.short.scenes %}
+    {% set a = assets.get(sc.id) %}
+    <div class="scene" id="media-{{ sc.id }}">
+      <div class="scene-head"><strong>{{ sc.id }}</strong><span class="pill">{{ sc.section }}</span></div>
+      {% if a %}
+        {% if a.kind == 'video' %}<video class="thumb" src="/asset/{{ st.id }}/{{ sc.id }}" muted preload="metadata" controls></video>
+        {% else %}<img class="thumb" src="/asset/{{ st.id }}/{{ sc.id }}" alt="">{% endif %}
+        <p class="muted">{{ a.provider }}{% if a.author %} · {{ a.author }}{% endif %}{% if a.page_url %} · <a href="{{ a.page_url }}" target="_blank" rel="noopener">source</a>{% endif %}<br>{{ a.license }}</p>
+      {% else %}<p class="muted">Pas encore de visuel.</p>{% endif %}
+      <p class="muted" style="margin:4px 0">{{ sc.on_screen_text }}</p>
+      <details><summary>Remplacer</summary>
+        <form method="post" action="/jobs/{{ st.id }}/scenes/{{ sc.id }}/replace" enctype="multipart/form-data">
+          <label>Nouvelle recherche</label><input type="text" name="terms" value="{{ sc.search_terms|join(', ') }}">
+          <label>… ou téléverser (ajouté à la médiathèque)</label><input type="file" name="file" accept="image/*,video/*">
+          <label>Licence du fichier téléversé</label><input type="text" name="license" value="Owned by ADNIS">
+          {% if library %}<label>… ou choisir dans la médiathèque</label><select name="library_id"><option value="">—</option>
+            {% for it in library %}<option value="{{ it.id }}">{{ it.original_name }} ({{ it.tags|join(', ') }})</option>{% endfor %}</select>{% endif %}
+          <p><button class="secondary" {{ 'disabled' if running }}>Remplacer</button></p>
+        </form>
+      </details>
+    </div>
+  {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card" id="outputs">
+  <h2>3. Vidéo &amp; fichiers</h2>
+  {% if outputs.video %}
+    <div class="row">
+      <div style="flex:2"><video src="/files/{{ st.id }}/{{ outputs.video }}?v={{ st.updated }}" controls preload="metadata"></video>
+        {% set r = st.renders.long %}{% if r %}<p class="muted">{{ '%.2f'|format(r.duration_seconds/60) }} min · rendu en {{ r.wall_seconds }} s{% if r.cpu_seconds is not none %} · CPU {{ r.cpu_seconds }} s · RAM max {{ r.peak_rss_mb }} Mo{% endif %}</p>{% endif %}</div>
+      {% if outputs.short %}<div style="flex:1;max-width:280px"><video src="/files/{{ st.id }}/{{ outputs.short }}?v={{ st.updated }}" controls preload="metadata"></video>
+        <p class="muted">Short vertical {{ '%.0f'|format(st.renders.short.duration_seconds) }} s</p></div>{% endif %}
+    </div>
+  {% else %}<p class="muted">La vidéo n'est pas encore rendue.</p>{% endif %}
+  {% if outputs.thumbnail %}<p><img src="/files/{{ st.id }}/{{ outputs.thumbnail }}?v={{ st.updated }}" style="max-width:420px;border-radius:8px" alt="Miniature"></p>{% endif %}
+  <p>{% for key, rel in outputs.items() %}<a class="btn secondary" style="margin:2px" href="/files/{{ st.id }}/{{ rel }}" download>{{ rel.split('/')[-1] }}</a>{% endfor %}</p>
+</div>
+
+<div class="card" id="publish">
+  <h2>4. Validation humaine &amp; brouillon WordPress</h2>
+  {% if st.approval and st.approval.approved %}
+    <div class="notice ok">Validée par <strong>{{ st.approval.by }}</strong> le {{ st.approval.at }}{% if st.approval.note %} — « {{ st.approval.note }} »{% endif %}.</div>
+    <form method="post" action="/jobs/{{ st.id }}/revoke"><button class="secondary">Retirer la validation</button></form>
+  {% elif outputs.video %}
+    <form method="post" action="/jobs/{{ st.id }}/approve">
+      <p class="muted">Cochez chaque point après avoir regardé la vidéo en entier.</p>
+      <label><input type="checkbox" name="checklist" value="facts"> Faits vérifiés, aucune statistique inventée (voir « À vérifier »)</label>
+      <label><input type="checkbox" name="checklist" value="media"> Visuels appropriés, sources et licences correctes</label>
+      <label><input type="checkbox" name="checklist" value="audio"> Voix, sous-titres et rythme acceptables</label>
+      <label><input type="checkbox" name="checklist" value="disclosure"> Mentions IA / affiliation présentes et exactes</label>
+      <label><input type="checkbox" name="checklist" value="cta"> Appel à l'action : notre produit d'abord, affiliés ensuite</label>
+      <div class="row"><div><label>Validé par</label><input type="text" name="by" required></div>
+      <div><label>Note</label><input type="text" name="note"></div></div>
+      <p><button class="amber">Valider la vidéo</button></p>
+    </form>
+  {% else %}<p class="muted">Disponible une fois la vidéo rendue.</p>{% endif %}
+
+  <form method="post" action="/jobs/{{ st.id }}/youtube-url" style="margin-top:12px">
+    <label>Lien YouTube (après mise en ligne manuelle en privé/non répertorié) — intégré au brouillon WordPress</label>
+    <div style="display:flex;gap:8px"><input type="url" name="url" value="{{ st.youtube_url or '' }}" placeholder="https://youtu.be/…"><button class="secondary">Enregistrer</button></div>
+  </form>
+
+  <form method="post" action="/jobs/{{ st.id }}/wordpress" style="margin-top:12px">
+    {% if not wp_configured %}<div class="notice">WordPress n'est pas configuré (WP_URL, WP_USER, WP_APP_PASSWORD dans .env).</div>{% endif %}
+    <button {{ 'disabled' if not (st.approval and st.approval.approved) or not wp_configured }}>{{ 'Mettre à jour' if st.wordpress else 'Créer' }} le brouillon WordPress</button>
+    <span class="muted">Statut toujours « brouillon » : la publication reste manuelle.</span>
+  </form>
+  {% if st.wordpress %}<div class="notice ok">Brouillon WordPress n° {{ st.wordpress.post_id }} enregistré le {{ st.wordpress.saved_at }} — <a href="{{ st.wordpress.edit_link }}" target="_blank" rel="noopener">ouvrir dans WordPress</a></div>{% endif %}
+</div>
+
+<div class="card" id="history">
+  <h2>Historique</h2>
+  <table>{% for h in (st.history or [])|reverse %}<tr><td class="muted" style="white-space:nowrap">{{ h.ts }}</td><td>{% if h.level != 'info' %}<span class="pill {{ 'err' if h.level=='error' else 'warn' }}">{{ h.level }}</span> {% endif %}{{ h.msg }}</td></tr>{% endfor %}</table>
+  <form method="post" action="/jobs/{{ st.id }}/delete" onsubmit="return confirm('Supprimer ce projet et tous ses fichiers ?')" style="margin-top:12px"><button class="danger" {{ 'disabled' if running }}>Supprimer le projet</button></form>
+</div>
+
+{% if running %}
+<script>
+(function poll(){
+  fetch("/jobs/{{ st.id }}/status").then(r => r.json()).then(s => {
+    if (!s.running) { location.reload(); return; }
+    const p = s.progress || {};
+    const bar = document.getElementById("prog-bar"), lab = document.getElementById("prog-label");
+    if (bar && p.total) bar.style.width = (100 * p.done / p.total) + "%";
+    if (lab) lab.textContent = " " + (p.stage || "") + " " + (p.done ?? "") + "/" + (p.total ?? "");
+    setTimeout(poll, 1500);
+  }).catch(() => setTimeout(poll, 3000));
+})();
+</script>
+{% endif %}
+{% endblock %}

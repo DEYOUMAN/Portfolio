@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Nouveau projet vidéo</h1>
+<p class="muted">Article → script → visuels → voix → MP4 + short → miniature &amp; métadonnées → validation humaine → brouillon WordPress. Rien n'est publié automatiquement.</p>
+<div class="row" style="margin-bottom:12px">
+  <div><span class="pill {{ 'ok' if gemini else 'warn' }}">Script : {{ 'Gemini (gratuit, plafonné)' if gemini else 'constructeur hors ligne' }}</span>
+  <span class="pill {{ 'ok' if providers else 'warn' }}">Visuels : {{ providers|join(', ') if providers else 'médiathèque + cartes' }}</span></div>
+</div>
+<form class="card" method="post" action="/jobs" enctype="multipart/form-data">
+  <div class="row">
+    <div><label>Chaîne / preset</label>
+      <select name="preset">{% for p in presets %}<option value="{{ p.id }}">{{ p.label }}</option>{% endfor %}</select></div>
+    <div><label>Titre (facultatif)</label><input type="text" name="title" placeholder="Repris de l'article sinon"></div>
+  </div>
+  <label>Article : coller le texte</label>
+  <textarea name="text" rows="8" placeholder="# Titre&#10;&#10;Paragraphes… (Markdown accepté)"></textarea>
+  <div class="row">
+    <div><label>… ou URL de l'article</label><input type="url" name="url" placeholder="https://…"></div>
+    <div><label>… ou fichier (PDF, DOCX, TXT, MD, HTML)</label><input type="file" name="file" accept=".pdf,.docx,.txt,.md,.html,.htm"></div>
+  </div>
+  <div class="row">
+    <div><label>Base des droits</label>
+      <select name="rights_basis">{% for k, v in rights.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Droits confirmés par</label><input type="text" name="confirmed_by" required placeholder="Votre nom"></div>
+    <div><label>Note sur la licence (facultatif)</label><input type="text" name="rights_note"></div>
+  </div>
+  <label><input type="checkbox" name="rights_confirm" value="1" required> Je confirme que cet article appartient à ADNIS ou est sous licence pour une adaptation vidéo.</label>
+  <label><input type="checkbox" name="autorun" value="1" checked> Tout générer automatiquement jusqu'à la validation (script, visuels, voix, vidéo, short, miniature)</label>
+  <label><input type="checkbox" name="low_res" value="1"> Mode PC modeste (720p, rendu plus rapide)</label>
+  <p><button type="submit">Créer le projet</button></p>
+</form>
+
+<div class="card">
+<h2>Projets</h2>
+{% if jobs %}
+<table><tr><th>Titre</th><th>Preset</th><th>Statut</th><th>Mis à jour</th></tr>
+{% for j in jobs %}
+<tr><td><a href="/jobs/{{ j.id }}">{{ j.title }}</a></td><td>{{ j.preset }}</td>
+<td><span class="pill {{ 'err' if j.status=='error' else 'ok' if j.status in ('approved','wordpress_draft') else '' }}">{{ status_fr.get(j.status, j.status) }}</span></td>
+<td class="muted">{{ j.updated }}</td></tr>
+{% endfor %}</table>
+{% else %}<p class="muted">Aucun projet pour l'instant.</p>{% endif %}
+</div>
+{% endblock %}

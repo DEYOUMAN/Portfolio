@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Médiathèque réutilisable</h1>
+<p class="muted">Vos propres photos et vidéos, réutilisées automatiquement quand leurs mots-clés correspondent à une scène. Elles passent avant les banques d'images.</p>
+<form class="card" method="post" action="/library" enctype="multipart/form-data">
+  <div class="row">
+    <div><label>Fichier (jpg, png, webp, mp4, mov, webm)</label><input type="file" name="file" required accept="image/*,video/*"></div>
+    <div><label>Mots-clés (séparés par des virgules)</label><input type="text" name="tags" placeholder="cv, entretien, bureau"></div>
+    <div><label>Licence / droits</label><input type="text" name="license" value="Owned by ADNIS"></div>
+  </div>
+  <p><button>Ajouter</button></p>
+</form>
+<div class="grid">
+{% for it in items|reverse %}
+  <div class="card">
+    {% if it.kind == 'image' %}<img class="thumb" src="/library/file/{{ it.file }}" alt="">
+    {% else %}<video class="thumb" src="/library/file/{{ it.file }}" muted controls preload="metadata"></video>{% endif %}
+    <p><strong>{{ it.original_name }}</strong><br><span class="muted">{{ it.tags|join(', ') }}<br>{{ it.license }} · <code>{{ it.id }}</code></span></p>
+  </div>
+{% else %}<p class="muted">Médiathèque vide.</p>{% endfor %}
+</div>
+{% endblock %}
