@@ -1,0 +1,17 @@
+{
+  "name": "micro-drama",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "still": "node scripts/still.mjs",
+    "audio": "node scripts/audio.mjs",
+    "render": "node scripts/render.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "puppeteer-core": "^25.19.0",
+    "three": "^0.188.0",
+    "vite": "^8.4.5"
+  }
+}

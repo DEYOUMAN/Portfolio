@@ -1,0 +1,4 @@
+node_modules/
+out/*
+!out/*.mp4
+out/*-preview.mp4
