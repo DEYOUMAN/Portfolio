@@ -91,3 +91,8 @@ export function wav(T, drive = 1, peak = 0.89) {
   for (let i = 0; i < T.n; i++) { b.writeInt16LE(Math.round(T.L[i] / m * peak * 32767), 44 + i * 4); b.writeInt16LE(Math.round(T.R[i] / m * peak * 32767), 46 + i * 4); }
   return b;
 }
+/** Read a 48 kHz mono 16-bit WAV (dialogue) into samples. */
+export function readWav(b) {
+  if (b.readUInt32LE(24) !== SR || b.readUInt16LE(22) !== 1 || b.readUInt16LE(34) !== 16) throw new Error('dialogue must be 48 kHz mono 16-bit WAV');
+  const i = b.indexOf('data', 36) + 8, n = Math.min(b.readUInt32LE(i - 4), b.length - i) >> 1; return Float64Array.from({ length: n }, (_, k) => b.readInt16LE(i + k * 2) / 32768);
+}

@@ -5,6 +5,7 @@ import { Awa } from '../../characters/Awa.js';
 import { walkFeet } from '../../characters/Character.js';
 import { Envelope, Letter, Handbag } from '../../props/letter.js';
 import { track, ramp, window4, clamp, lerp, noise, lightning } from '../../engine/math.js';
+import { speak } from '../../audio/speech.js';
 import { CUES as C } from './cues.js';
 
 const V = (...a) => new THREE.Vector3(...a);
@@ -119,6 +120,12 @@ export async function create(stage) {
       lipPush: crying * 0.8, lipTremble: ramp(t, 15.5, 17) * 0.6 + crying * 0.9,
       wet: ramp(t, 13.5, 18), tears: C.tears.map((d) => ({ side: d.side, p: clamp(after(d.at) / d.dur) ** 1.3 })),
     };
+    // dialogue
+    for (const line of C.lines) {
+      const m = speak(line, t); if (!m.k) continue;
+      face.mouthOpen = lerp(face.mouthOpen, m.open, m.k); face.mouthWidth = lerp(face.mouthWidth, m.width, m.k); face.mouthSmile = lerp(face.mouthSmile, -0.2, m.k);
+    }
+    head.yaw += 0.075 * Math.sin((t - 12.45) * 5.2) * window4(t, 12.4, 12.8, 13.9, 14.7); // "non"
     // blinks
     for (const b of [1.3, 2.62, 4.3, 6.0, 8.0, 9.3, 12.9, 15.6, 18.15, 19.8, 21.4, 23.2, 24.6, 26.25]) face.lid *= 1 - window4(t, b - 0.08, b - 0.01, b + 0.03, b + 0.15);
 

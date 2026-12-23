@@ -1,4 +1,5 @@
-import { Track, make, whiteNoise, filter, env, pluck, pad, boom, thunder, knock, rain, reverb } from '../../audio/synth.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { Track, readWav, make, whiteNoise, filter, env, pluck, pad, boom, thunder, knock, rain, reverb } from '../../audio/synth.js';
 import { ramp, window4 } from '../../engine/math.js';
 import { CUES as C } from './cues.js';
 
@@ -46,8 +47,15 @@ export function score() {
   C.knocks.forEach((t, i) => fx.add(knock(50 + i), t, i < 3 ? 0.95 : 1.2, -0.45));
 
   // ---- mix: sound of the storm ducks for the hits, and dies on the cut
-  out.mix(music, 0.85).mix(reverb(music, { size: 0.86 }), 0.75).mix(fx, 0.9).mix(reverb(fx, { size: 0.76, damp: 0.45 }), 0.5);
-  out.mix(rain(D, 300), (t) => 0.62 * (1 + 0.5 * (1 - ramp(t, 1.2, 2))) * (1 - 0.35 * window4(t, C.sting, C.sting + 0.1, 4, 5)) * (1 - 0.6 * ramp(t, 25.1, 25.35)) * (1 - 0.65 * ramp(t, C.black, C.black + 0.06)));
+  const voice = new Track(D), duck = (t) => 1 - 0.55 * Math.max(...C.lines.map((l) => window4(t, l.at - 0.25, l.at, l.end, l.end + 0.5)));
+  for (const l of C.lines) { // recordings are private and not in git: without them the line is simply silent
+    const f = new URL(`../../../${l.file}`, import.meta.url);
+    if (existsSync(f)) voice.add(readWav(readFileSync(f)), l.at, 0.85); else console.warn(`missing dialogue: ${l.file}`);
+  }
+  const bed = new Track(D), room = rain(D, 300);
+  bed.mix(music, 0.85).mix(reverb(music, { size: 0.86 }), 0.75).mix(fx, 0.9).mix(reverb(fx, { size: 0.76, damp: 0.45 }), 0.5);
+  bed.mix(room, (t) => 0.62 * (1 + 0.5 * (1 - ramp(t, 1.2, 2))) * (1 - 0.35 * window4(t, C.sting, C.sting + 0.1, 4, 5)) * (1 - 0.6 * ramp(t, 25.1, 25.35)) * (1 - 0.65 * ramp(t, C.black, C.black + 0.06)));
+  out.mix(bed, duck).mix(voice).mix(reverb(voice, { size: 0.7, damp: 0.5 }), 0.22);
   for (const c of [out.L, out.R]) for (let i = 0; i < c.length; i++) c[i] *= Math.min(1, i / 1500, (c.length - i) / 14000);
   return out;
 }

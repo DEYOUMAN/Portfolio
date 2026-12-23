@@ -43,6 +43,12 @@ awa.face = { browInner: 1, lid: 1.4, mouthOpen: 0.5, wet: 1 };   // all options:
 awa.update(t);
 ```
 
+## Dialogue
+
+Put a 48 kHz mono 16-bit WAV in `voice/` and list it under `lines` in `cues.js`, with its start time and
+mouth shapes (`SHAPES` in `src/audio/speech.js`). Music and rain duck under it automatically.
+`voice/` and `out/*-voice.mp4` are ignored by git, so recordings are never published by accident.
+
 ## New character
 
 ```js
