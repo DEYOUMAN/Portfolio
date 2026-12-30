@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Voice Lab · ADNIS Video Studio{% endblock %}
+{% block content %}
+<h1>Voice Lab</h1>
+<p class="muted">Clonage de voix local et gratuit (OpenVoice V2 + MeloTTS, licence MIT). Une même voix parle français et anglais.
+ <a href="/voicelab/dialogue">Éditeur de dialogues</a> · <a href="/voicelab/batch">Génération par lot</a></p>
+{% if request.query_params.get('msg') %}<div class="notice">Restauration : {{ request.query_params.get('msg') }}</div>{% endif %}
+
+<div class="card"><h2>Moteur</h2>
+  {% if not vl.installed %}
+    <div class="notice err">Voice Lab n'est pas installé. Dans un terminal : <code>adnis-studio voicelab install</code>
+    (ajoutez <code>--gpu</code> pour une carte NVIDIA). Les autres voix (espeak-ng, Piper) continuent de fonctionner.</div>
+  {% elif vl.checked is defined and not vl.checked %}
+    <p>Installé : <code>{{ vl.python }}</code> · <a class="btn secondary" href="/voicelab?check=1">Vérifier le moteur (charge les modèles)</a></p>
+  {% else %}
+    <p>{% if vl.ready %}<span class="pill ok">Prêt</span>{% else %}<span class="pill err">Problème</span>{% endif %}
+      moteur <code>{{ vl.backend }}</code> · appareil <code>{{ vl.device or vl.device_setting }}</code>{% if vl.gpu %} ({{ vl.gpu }}){% endif %}</p>
+    {% if vl.error %}<div class="notice err">{{ vl.error }}</div>{% endif %}
+  {% endif %}
+</div>
+
+<div class="card"><h2>Bibliothèque de voix ({{ voices|length }})</h2>
+  {% if voices %}<table><tr><th>Voix</th><th>Rôle</th><th>Langues</th><th>Référence</th><th>Consentement</th><th>État</th></tr>
+  {% for v in voices %}<tr>
+    <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ v.color }}"></span>
+      <a href="/voicelab/voices/{{ v.slug }}"><strong>{{ v.name }}</strong></a> <code class="muted">{{ v.slug }}</code></td>
+    <td>{{ v.role }}</td><td>{{ v.languages|join(', ') }}</td><td>{{ '%.0f'|format(v.reference_seconds) }} s</td>
+    <td class="muted">{{ v.consent.label }}</td>
+    <td>{% if v.ready %}<span class="pill ok">Prête</span>{% else %}<span class="pill warn">Empreinte à extraire</span>{% endif %}</td></tr>
+  {% endfor %}</table>{% else %}<p class="muted">Aucune voix pour l'instant.</p>{% endif %}
+  <p style="margin-top:12px"><a class="btn secondary" href="/voicelab/backup">Télécharger une sauvegarde (.zip)</a></p>
+  <form method="post" action="/voicelab/restore" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+    <div><label>Restaurer une sauvegarde</label><input type="file" name="file" accept=".zip" required></div>
+    <div><label>Si la voix existe déjà</label><select name="on_conflict"><option value="skip">Ignorer</option>
+      <option value="rename">Garder les deux (renommer)</option><option value="overwrite">Remplacer</option></select></div>
+    <button class="secondary">Restaurer</button></form>
+</div>
+
+<div class="card"><h2>Nouvelle voix</h2>
+  <form method="post" action="/voicelab/voices" enctype="multipart/form-data">
+    <div class="row">
+      <div><label>Nom de la voix / du personnage</label><input type="text" name="name" required placeholder="Narratrice Brio"></div>
+      <div><label>Rôle</label><input type="text" name="role" placeholder="Narratrice, Awa, Professeur…"></div>
+      <div><label>Autres noms dans les scripts (virgules)</label><input type="text" name="aliases" placeholder="Narrator, NARRATRICE"></div>
+    </div>
+    <label>Description</label><input type="text" name="description" placeholder="Voix chaleureuse, posée">
+    <div class="row">
+      <div><label>Enregistrements de référence (WAV, MP3, M4A…)</label><input type="file" name="references" multiple required accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm">
+        <p class="muted">20 à 60 s de parole claire, une seule personne, sans musique ni écho. Minimum 6 s.</p></div>
+      <div><label>Vitesse par défaut</label><input type="number" name="default_speed" value="1.0" min="0.5" max="2" step="0.05"></div>
+      <div><label>Couleur</label><input type="color" name="color" value="#12355B"></div>
+      <div><label>Langues</label>{% for code, label in languages.items() %}<label style="font-weight:400"><input type="checkbox" name="languages" value="{{ code }}" checked> {{ label }}</label>{% endfor %}</div>
+    </div>
+    <h3>Autorisation</h3>
+    <div class="row">
+      <div><label>Base du consentement</label><select name="consent_basis" required><option value="">— choisir —</option>
+        {% for k, label in consent_bases.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Personne enregistrée</label><input type="text" name="speaker_name" required></div>
+      <div><label>Confirmé par</label><input type="text" name="confirmed_by" required></div>
+    </div>
+    <div class="row">
+      <div><label>Document de consentement (facultatif)</label><input type="file" name="consent_document"></div>
+      <div><label>Note (où est conservé l'accord, limites d'usage…)</label><input type="text" name="consent_note"></div>
+    </div>
+    <label style="font-weight:400"><input type="checkbox" name="attest" value="1" required>
+      Je confirme avoir le droit de cloner cette voix et de l'utiliser dans des vidéos publiées. Je n'imiterai pas une personne sans son accord.</label>
+    <p><button>Créer la voix et extraire l'empreinte</button></p>
+  </form>
+</div>
+
+{% if files %}<div class="card"><h2>Derniers fichiers générés</h2><ul>
+{% for f in files %}<li><a href="/voicelab/out/generated/{{ f }}">{{ f }}</a></li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}

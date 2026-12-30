@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Lot · Voice Lab{% endblock %}
+{% block content %}
+<p><a href="/voicelab">← Voice Lab</a></p>
+<h1>Génération par lot</h1>
+{% if task %}<div class="card" id="task" data-task="{{ task }}"><span class="pill" id="task-pill">Génération…</span> <span id="task-label" class="muted"></span>
+  <div class="progress"><div id="task-bar" style="width:3%"></div></div><div id="task-out"></div></div>{% endif %}
+<div class="card">
+  <p class="muted">CSV (séparateur ; ou ,) ou JSON. Colonnes : <code>id, voice, language, text, speed, format</code>.
+   <code>voice</code> = identifiant ou nom de la voix ; <code>speed</code> et <code>format</code> facultatifs. Toutes les lignes sont vérifiées avant de commencer.
+   Voix prêtes : {% for v in voices %}<code>{{ v.slug }}</code> {% else %}aucune{% endfor %}</p>
+  <form method="post" action="/voicelab/batch" enctype="multipart/form-data">
+    <textarea name="data" rows="8" style="font-family:monospace">{{ sample }}</textarea>
+    <div class="row">
+      <div><label>… ou fichier CSV/JSON</label><input type="file" name="file" accept=".csv,.json,.txt"></div>
+      <div><label>Format par défaut</label><select name="default_format"><option value="wav">WAV</option><option value="mp3">MP3</option></select></div>
+    </div>
+    <button>Lancer le lot</button>
+  </form>
+</div>
+<div class="card"><h2>Lots terminés</h2>
+  {% for z in zips %}<p><a href="/voicelab/out/batches/{{ z }}">{{ z }}</a></p>{% else %}<p class="muted">Aucun.</p>{% endfor %}</div>
+<script>
+const card = document.getElementById('task');
+if(card){ const tid = card.dataset.task; const t = setInterval(async () => {
+  const s = await (await fetch('/voicelab/tasks/' + tid)).json();
+  document.getElementById('task-label').textContent = s.done + '/' + s.total;
+  if(s.total) document.getElementById('task-bar').style.width = (100*s.done/s.total) + '%';
+  if(s.status !== 'running'){ clearInterval(t);
+    const pill = document.getElementById('task-pill'), out = document.getElementById('task-out');
+    if(s.status === 'done'){ pill.textContent = s.result.ok + ' fichier(s), ' + s.result.failed + ' échec(s)'; pill.className = s.result.failed ? 'pill warn' : 'pill ok';
+      const a = document.createElement('a'); a.href = '/voicelab/out/batches/' + s.result.zip.split(/[\\/]/).pop(); a.textContent = 'Télécharger le ZIP'; out.append(a);
+      s.result.results.filter(r => !r.ok).forEach(r => { const p = document.createElement('p'); p.textContent = r.id + ' : ' + r.error; out.append(p); });
+    } else { pill.textContent = 'Erreur'; pill.className = 'pill err'; out.textContent = s.error; out.style.whiteSpace = 'pre-line'; }
+  }}, 1500); }
+</script>
+{% endblock %}

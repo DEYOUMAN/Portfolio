@@ -1,8 +1,9 @@
-"""Command line: adnis-studio {serve,doctor,new,run,status,approve,wordpress,batch,retry,library-add}."""
+"""Command line: adnis-studio {serve,doctor,new,run,status,approve,wordpress,batch,retry,library-add,voicelab}."""
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -180,7 +181,160 @@ def build_parser() -> argparse.ArgumentParser:
     la.add_argument("--tags", required=True, help="comma-separated keywords")
     la.add_argument("--license", default="Owned by ADNIS")
     la.set_defaults(fn=cmd_library_add)
+
+    add_voicelab_parser(sub)
     return p
+
+
+# ---------------------------------------------------------------------- Voice Lab
+
+def _lab(args):
+    from .voicelab.service import VoiceLab
+    return VoiceLab(Settings.load(env_file=args.env))
+
+
+def cmd_vl_install(args) -> int:
+    from .voicelab.installer import Installer
+    s = Settings.load(env_file=args.env)
+    res = Installer(s, gpu=args.gpu, python=args.python, torch_index=args.torch_index,
+                    skip_models=args.skip_models, force=args.force).run()
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_vl_status(args) -> int:
+    from .voicelab.client import status
+    st = status(Settings.load(env_file=args.env))
+    for k, v in st.items():
+        print(f"{k:>16}: {v}")
+    return 0 if st["ready"] else 1
+
+
+def cmd_vl_list(args) -> int:
+    for p in _lab(args).library.list():
+        print(f"{p['slug']:<24} {'prête ' if p['ready'] else 'à extraire'} {p['name']} · {p['role']} · "
+              f"{','.join(p['languages'])} · {p['reference_seconds']:.0f}s · {p['consent']['label']}")
+    return 0
+
+
+def cmd_vl_create(args) -> int:
+    if not args.i_have_consent:
+        print("Refusé : ajoutez --i-have-consent pour confirmer que vous avez le droit de cloner cette voix.")
+        return 2
+    lab = _lab(args)
+    prof = lab.create_profile(name=args.name, references=[(Path(r), Path(r).name) for r in args.reference],
+                              consent_basis=args.consent, speaker_name=args.speaker, confirmed_by=args.confirmed_by,
+                              consent_note=args.note, role=args.role,
+                              consent_document=(Path(args.consent_doc), Path(args.consent_doc).name)
+                              if args.consent_doc else None,
+                              aliases=[a for a in args.alias], default_speed=args.speed)
+    print(f"Voix créée : {prof['slug']} ({'prête' if prof['ready'] else prof.get('extract_error', 'à extraire')})")
+    for w in prof.get("warnings", []):
+        print("  ! " + w)
+    return 0 if prof["ready"] else 1
+
+
+def cmd_vl_say(args) -> int:
+    p = _lab(args).generate(args.voice, args.text, args.language, speed=args.speed, fmt=args.format)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(p), args.out)
+        p = Path(args.out)
+    print(p)
+    return 0
+
+
+def cmd_vl_dialogue(args) -> int:
+    from .voicelab import dialogue
+    lab = _lab(args)
+    items = dialogue.parse(Path(args.script).read_text(encoding="utf-8"), args.language)
+    cast = dict(c.split("=", 1) for c in args.cast)
+    cast = dialogue.resolve_cast(items, lab.library, cast)
+    res = dialogue.render(lab, items, cast, Path(args.out), name=Path(args.script).stem,
+                          formats=tuple(args.format or ("wav", "mp3")), speed_factor=args.speed,
+                          progress=lambda d, t: print(f"  {d}/{t}", end="\r", flush=True))
+    print(json.dumps(res["outputs"], indent=2))
+    return 0
+
+
+def cmd_vl_batch(args) -> int:
+    from .voicelab import batch
+    lab = _lab(args)
+    rows = batch.load_rows(Path(args.file).read_text(encoding="utf-8-sig"))
+    res = batch.run_batch(lab, rows, Path(args.out), default_format=args.format,
+                          progress=lambda d, t: print(f"  {d}/{t}", end="\r", flush=True))
+    print(f"{res['ok']} ok, {res['failed']} échec(s) → {res['zip']}")
+    for r in res["results"]:
+        if not r["ok"]:
+            print(f"  {r['id']}: {r['error']}")
+    return 0 if not res["failed"] else 1
+
+
+def cmd_vl_backup(args) -> int:
+    from .voicelab.backup import create_backup
+    print(create_backup(_lab(args).library, Path(args.out))["path"])
+    return 0
+
+
+def cmd_vl_restore(args) -> int:
+    from .voicelab.backup import restore_backup
+    print(json.dumps(restore_backup(_lab(args).library, Path(args.file), args.on_conflict)))
+    return 0
+
+
+def add_voicelab_parser(sub) -> None:
+    vl = sub.add_parser("voicelab", help="voice cloning (OpenVoice V2 + MeloTTS, local, free)")
+    vs = vl.add_subparsers(dest="vl_cmd", required=True)
+    i = vs.add_parser("install", help="create the isolated Voice Lab environment and download models")
+    i.add_argument("--gpu", action="store_true", help="install CUDA PyTorch (NVIDIA)")
+    i.add_argument("--python", default="", help="path to a Python 3.10/3.11 interpreter")
+    i.add_argument("--torch-index", default="", help="custom PyTorch wheel index, or 'pypi'")
+    i.add_argument("--skip-models", action="store_true")
+    i.add_argument("--force", action="store_true", help="redo every step")
+    i.set_defaults(fn=cmd_vl_install)
+    vs.add_parser("status", help="check the engine (loads models)").set_defaults(fn=cmd_vl_status)
+    vs.add_parser("list", help="list voice profiles").set_defaults(fn=cmd_vl_list)
+    c = vs.add_parser("create", help="create a voice profile from authorized reference audio")
+    c.add_argument("name")
+    c.add_argument("--reference", "-r", action="append", required=True)
+    c.add_argument("--consent", required=True, choices=["self", "written-consent", "licensed"])
+    c.add_argument("--speaker", required=True, help="person recorded")
+    c.add_argument("--confirmed-by", required=True)
+    c.add_argument("--consent-doc", default="")
+    c.add_argument("--note", default="")
+    c.add_argument("--role", default="")
+    c.add_argument("--alias", action="append", default=[])
+    c.add_argument("--speed", type=float, default=1.0)
+    c.add_argument("--i-have-consent", action="store_true")
+    c.set_defaults(fn=cmd_vl_create)
+    s = vs.add_parser("say", help="generate speech with a voice profile")
+    s.add_argument("voice")
+    s.add_argument("text")
+    s.add_argument("--language", "-l", default="fr", choices=["fr", "en"])
+    s.add_argument("--speed", type=float, default=None)
+    s.add_argument("--format", default="wav", choices=["wav", "mp3"])
+    s.add_argument("--out", "-o", default="")
+    s.set_defaults(fn=cmd_vl_say)
+    d = vs.add_parser("dialogue", help="render a dialogue script (NAME [fr|en] (speed x): text)")
+    d.add_argument("script")
+    d.add_argument("--out", "-o", default="dialogue-out")
+    d.add_argument("--language", "-l", default="fr", choices=["fr", "en"])
+    d.add_argument("--cast", action="append", default=[], help="CHARACTER=voice-slug")
+    d.add_argument("--format", action="append", default=[], choices=["wav", "mp3"])
+    d.add_argument("--speed", type=float, default=1.0, help="global speed factor")
+    d.set_defaults(fn=cmd_vl_dialogue)
+    b = vs.add_parser("batch", help="generate many clips from CSV/JSON (id,voice,language,text,speed,format)")
+    b.add_argument("file")
+    b.add_argument("--out", "-o", default="voicelab-batch")
+    b.add_argument("--format", default="wav", choices=["wav", "mp3"])
+    b.set_defaults(fn=cmd_vl_batch)
+    bk = vs.add_parser("backup", help="save every voice profile to a zip")
+    bk.add_argument("out")
+    bk.set_defaults(fn=cmd_vl_backup)
+    rs = vs.add_parser("restore", help="restore voice profiles from a backup zip")
+    rs.add_argument("file")
+    rs.add_argument("--on-conflict", default="skip", choices=["skip", "overwrite", "rename"])
+    rs.set_defaults(fn=cmd_vl_restore)
 
 
 def main(argv: list[str] | None = None) -> int:

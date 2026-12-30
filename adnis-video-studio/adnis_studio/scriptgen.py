@@ -118,6 +118,8 @@ def validate_storyboard(sb: dict, article: dict, preset: dict) -> dict:
                 "chapter": str(sc.get("chapter") or "").strip()[:60],
                 "est_seconds": est_seconds(narration, wpm),
             })
+            if str(sc.get("voice") or "").strip():
+                out[-1]["voice"] = str(sc["voice"]).strip()[:64]
         return out
 
     sb["scenes"] = norm_scenes(sb["scenes"], "s")

@@ -19,6 +19,9 @@ def run_checks(settings) -> list[dict]:
         else "Install espeak-ng (apt/brew/choco)", required=settings.tts_engine == "espeak")
     add("Voice (Piper)", engines["piper"], "Natural offline voice" if engines["piper"]
         else "Optional: install Piper and set PIPER_MODEL_EN / PIPER_MODEL_FR")
+    vl = settings.voicelab_python_path.exists()
+    add("Voice Lab (clonage)", vl, f"Environnement isolé : {settings.voicelab_python_path.parent.parent}" if vl
+        else "Optional: adnis-studio voicelab install (OpenVoice V2 + MeloTTS, free, local)")
     add("Gemini API key", bool(settings.gemini_api_key),
         f"Model {settings.gemini_model}, local cap {settings.gemini_daily_limit} calls/day"
         if settings.gemini_api_key else "Optional: offline storyboard builder is used without it")

@@ -23,7 +23,32 @@ def available_engines(settings) -> dict[str, bool]:
         "espeak": bool(shutil.which("espeak-ng") or shutil.which("espeak")),
         "piper": bool(shutil.which(settings.piper_binary)) and any(settings.piper_models.values()),
         "none": True,
+        "voicelab": settings.voicelab_python_path.exists(),
     }
+
+
+def engine_fingerprint(engine: str, settings) -> str:
+    """Extra cache-key material: a Voice Lab profile's embedding hash (empty for other engines)."""
+    if engine.startswith("voicelab:"):
+        from .voicelab.library import VoiceLibrary
+        try:
+            return VoiceLibrary(settings.voicelab_dir / "profiles").fingerprint(engine.split(":", 1)[1])
+        except Exception:  # noqa: BLE001 - missing profile surfaces at synthesis time
+            return "missing"
+    return ""
+
+
+def engine_choices(settings) -> list[dict]:
+    """Narration voices offered in the UI: built-in engines + ready Voice Lab profiles."""
+    eng = available_engines(settings)
+    out = [{"id": "espeak", "label": "espeak-ng (voix de base)", "ok": eng["espeak"]},
+           {"id": "piper", "label": "Piper", "ok": eng["piper"]}]
+    if eng["voicelab"]:
+        from .voicelab.library import VoiceLibrary
+        for p in VoiceLibrary(settings.voicelab_dir / "profiles").list():
+            if p["ready"]:
+                out.append({"id": f"voicelab:{p['slug']}", "label": f"Voice Lab · {p['name']}", "ok": True})
+    return out
 
 
 def synthesize(text: str, out_wav: Path, *, language: str, preset: dict, settings,
@@ -52,6 +77,13 @@ def synthesize(text: str, out_wav: Path, *, language: str, preset: dict, setting
                               capture_output=True)
         if proc.returncode != 0:
             raise TTSError(proc.stderr.decode(errors="replace")[-500:])
+    elif engine.startswith("voicelab:"):
+        from .voicelab.errors import VoiceLabError
+        from .voicelab.service import VoiceLab
+        try:
+            VoiceLab(settings).synth_raw(engine.split(":", 1)[1], text, language, out_wav)
+        except VoiceLabError as exc:
+            raise TTSError(f"Voice Lab: {exc}") from exc
     elif engine == "none":
         words = max(1, len(text.split()))
         seconds = words / preset.get("words_per_minute", 150) * 60

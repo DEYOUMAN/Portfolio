@@ -17,6 +17,8 @@ from ..media import Library
 from ..pipeline import RIGHTS_BASES, JobError, JobStore
 from ..presets import SECTIONS, list_presets
 from ..scriptgen import QuotaUnavailable, StoryboardError
+from ..tts import engine_choices
+from . import voicelab_routes
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
@@ -115,7 +117,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return render(request, "job.html", job=job, st=job.state, sb=job.storyboard, preset=job.preset,
                       outputs=job.outputs(), sections=SECTIONS, running=is_running(job_id),
                       library=lib.items(), wp_configured=bool(settings.wp_url and settings.wp_app_password),
-                      gemini=bool(settings.gemini_api_key))
+                      gemini=bool(settings.gemini_api_key), voice_choices=engine_choices(settings),
+                      vl_voices=[c for c in engine_choices(settings) if c["id"].startswith("voicelab:")])
+
+    @app.post("/jobs/{job_id}/voice")
+    def set_voice(job_id: str, engine: str = Form("")):
+        job = get_job(job_id)
+        if is_running(job_id):
+            raise HTTPException(409, "Une tâche est en cours")
+        try:
+            job.set_voice(engine)
+        except JobError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return back(job_id, "#storyboard")
 
     @app.get("/jobs/{job_id}/status")
     def job_status(job_id: str):
@@ -159,6 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                      .split(",") if t.strip()],
                     "visual_type": form.get(f"visual_{sid}", sc["visual_type"]),
                     "chapter": str(form.get(f"chapter_{sid}", sc.get("chapter", ""))),
+                    "voice": str(form.get(f"voice_{sid}", sc.get("voice", ""))).removeprefix("voicelab:"),
                 })
             return out
 
@@ -315,4 +330,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         entries = store.ledger.entries()[-200:]
         return render(request, "system.html", checks=run_checks(settings), entries=list(reversed(entries)))
 
+    voicelab_routes.register(app, settings, render)
     return app

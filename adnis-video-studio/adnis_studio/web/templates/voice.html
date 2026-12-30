@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} · Voice Lab{% endblock %}
+{% block content %}
+<p><a href="/voicelab">← Voice Lab</a></p>
+<h1><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:{{ p.color }}"></span> {{ p.name }}</h1>
+<p class="muted"><code>{{ p.slug }}</code> · {{ p.role }} · {{ p.description }}</p>
+{% for w in p.warnings or [] %}<div class="notice">{{ w }}</div>{% endfor %}
+{% if not p.ready %}<div class="notice err">Empreinte vocale non extraite.{% if p.extract_error %} {{ p.extract_error }}{% endif %}
+  <form method="post" action="/voicelab/voices/{{ p.slug }}/extract" style="display:inline"><button>Extraire maintenant</button></form></div>{% endif %}
+
+<div class="card" id="test"><h2>Tester la voix</h2>
+  <form method="post" action="/voicelab/voices/{{ p.slug }}/generate">
+    <label>Texte</label><textarea name="text" rows="3" required>{{ 'Bonjour, bienvenue sur Brio Career.' if 'fr' in p.languages else 'Hello, welcome to Brio Career.' }}</textarea>
+    <div class="row">
+      <div><label>Langue</label><select name="language">{% for code in p.languages %}<option value="{{ code }}">{{ languages[code] }}</option>{% endfor %}</select></div>
+      <div><label>Vitesse <output id="spd">{{ p.default_speed }}</output></label>
+        <input type="range" name="speed" min="0.5" max="2" step="0.05" value="{{ p.default_speed }}" oninput="spd.value=this.value"></div>
+      <div><label>Format</label><select name="fmt"><option value="wav">WAV</option><option value="mp3">MP3</option></select></div>
+    </div>
+    <button {{ 'disabled' if not p.ready }}>Générer</button>
+  </form>
+  {% if file %}<p style="margin-top:12px"><audio controls autoplay src="/voicelab/out/generated/{{ file }}"></audio>
+    <a href="/voicelab/out/generated/{{ file }}" download>Télécharger {{ file }}</a></p>{% endif %}
+</div>
+
+<div class="card"><h2>Références et consentement</h2>
+  {% for r in p.references %}<p><audio controls preload="none" src="/voicelab/voices/{{ p.slug }}/file/{{ r.file }}"></audio>
+    <span class="muted">{{ r.original_name }} · {{ r.seconds }} s</span></p>{% endfor %}
+  <table>
+    <tr><td>Base</td><td>{{ p.consent.label }}</td></tr>
+    <tr><td>Personne enregistrée</td><td>{{ p.consent.speaker_name }}</td></tr>
+    <tr><td>Confirmé par</td><td>{{ p.consent.confirmed_by }} · {{ p.consent.at }}</td></tr>
+    {% if p.consent.note %}<tr><td>Note</td><td>{{ p.consent.note }}</td></tr>{% endif %}
+    {% if p.consent.document %}<tr><td>Document</td><td><a href="/voicelab/voices/{{ p.slug }}/file/{{ p.consent.document.file }}">{{ p.consent.document.original_name }}</a></td></tr>{% endif %}
+    {% if p.embedding_info %}<tr><td>Empreinte</td><td class="muted">{{ p.embedding_info.voiced_seconds }} s de parole utilisés · {{ p.embedding_info.at }}</td></tr>{% endif %}
+  </table>
+  <form method="post" action="/voicelab/voices/{{ p.slug }}/extract" style="margin-top:8px"><button class="secondary">Ré-extraire l'empreinte</button></form>
+</div>
+
+<div class="card"><h2>Fiche personnage</h2>
+  <form method="post" action="/voicelab/voices/{{ p.slug }}/update">
+    <div class="row">
+      <div><label>Nom</label><input type="text" name="name" value="{{ p.name }}"></div>
+      <div><label>Rôle</label><input type="text" name="role" value="{{ p.role }}"></div>
+      <div><label>Autres noms (virgules)</label><input type="text" name="aliases" value="{{ p.aliases|join(', ') }}"></div>
+    </div>
+    <label>Description</label><input type="text" name="description" value="{{ p.description }}">
+    <label>Notes de jeu (intention, débit, à éviter)</label><textarea name="notes" rows="2">{{ p.notes }}</textarea>
+    <div class="row">
+      <div><label>Vitesse par défaut</label><input type="number" name="default_speed" value="{{ p.default_speed }}" min="0.5" max="2" step="0.05"></div>
+      <div><label>Couleur</label><input type="color" name="color" value="{{ p.color }}"></div>
+      <div><label>Langues</label>{% for code, label in languages.items() %}<label style="font-weight:400"><input type="checkbox" name="languages" value="{{ code }}" {{ 'checked' if code in p.languages }}> {{ label }}</label>{% endfor %}</div>
+    </div>
+    <button class="secondary">Enregistrer</button>
+  </form>
+</div>
+
+<div class="card"><h2>Supprimer</h2>
+  <form method="post" action="/voicelab/voices/{{ p.slug }}/delete" style="display:flex;gap:8px;align-items:end">
+    <div><label>Tapez <code>{{ p.slug }}</code> pour confirmer</label><input type="text" name="confirm"></div>
+    <button class="danger">Supprimer la voix et ses enregistrements</button></form>
+  <p class="muted">Pensez à télécharger une sauvegarde avant. Les vidéos déjà produites ne sont pas modifiées.</p>
+</div>
+{% endblock %}

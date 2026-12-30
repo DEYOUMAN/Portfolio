@@ -27,6 +27,18 @@
   <nav class="steps"><a href="#storyboard">1. Script</a><a href="#media">2. Visuels</a><a href="#outputs">3. Vidéo &amp; fichiers</a><a href="#publish">4. Validation &amp; WordPress</a><a href="#history">Historique</a></nav>
 </div>
 
+<div class="card" id="voice">
+  <form method="post" action="/jobs/{{ st.id }}/voice" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+    <div><label>Voix off du projet</label><select name="engine">
+      <option value="">Par défaut ({{ settings.tts_engine }})</option>
+      {% for c in voice_choices %}<option value="{{ c.id }}" {{ 'selected' if st.tts_engine == c.id }} {{ '' if c.ok else 'disabled' }}>{{ c.label }}{{ '' if c.ok else ' — indisponible' }}</option>{% endfor %}
+      <option value="none" {{ 'selected' if st.tts_engine == 'none' }}>Aucune (silence, test)</option>
+    </select></div>
+    <button class="secondary" {{ 'disabled' if running }}>Appliquer</button>
+    <span class="muted">Les voix clonées se créent dans <a href="/voicelab">Voice Lab</a>. Une voix par scène peut aussi être choisie dans le script. Changer de voix refait seulement la narration.</span>
+  </form>
+</div>
+
 <div class="card" id="storyboard">
   <h2>1. Script &amp; storyboard</h2>
   <form method="post" action="/jobs/{{ st.id }}/storyboard/generate" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Dialogues · Voice Lab{% endblock %}
+{% block content %}
+<p><a href="/voicelab">← Voice Lab</a></p>
+<h1>Éditeur de dialogues</h1>
+{% if task %}<div class="card" id="task" data-task="{{ task }}"><span class="pill" id="task-pill">Génération…</span> <span id="task-label" class="muted"></span>
+  <div class="progress"><div id="task-bar" style="width:3%"></div></div><div id="task-out"></div></div>{% endif %}
+{% if not voices %}<div class="notice err">Aucune voix prête. Créez d'abord une voix dans <a href="/voicelab">Voice Lab</a>.</div>{% endif %}
+<div class="card">
+  <form method="post" action="/voicelab/dialogue/render" id="dlg">
+    <div class="row">
+      <div><label>Nom</label><input type="text" name="name" value="episode-1"></div>
+      <div><label>Langue par défaut</label><select name="language">{% for code, label in languages.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Vitesse globale <output id="sf">1.0</output></label><input type="range" name="speed_factor" min="0.7" max="1.3" step="0.05" value="1.0" oninput="sf.value=this.value"></div>
+      <div><label>Export</label><label style="font-weight:400"><input type="checkbox" name="fmt_wav" value="1" checked> WAV</label>
+        <label style="font-weight:400"><input type="checkbox" name="fmt_mp3" value="1" checked> MP3</label></div>
+    </div>
+    <label>Script — <span class="muted">NOM [fr|en] (speed 0.9, pause 0.8): texte · (pause 1.5) seule sur une ligne</span></label>
+    <textarea name="script" id="script" rows="12" style="font-family:monospace">{{ sample }}</textarea>
+    <p><button type="button" class="secondary" onclick="checkScript()">Vérifier et distribuer les rôles</button></p>
+    <div id="cast"></div>
+    <button id="go" {{ 'disabled' if not voices }}>Générer le dialogue</button>
+  </form>
+</div>
+<div class="card"><h2>Dialogues générés</h2>
+  {% for d in dialogues %}<p><strong>{{ d.name }}</strong>
+    {% if 'dialogue.mp3' in d.files %}<audio controls preload="none" src="/voicelab/out/dialogues/{{ d.name }}/dialogue.mp3"></audio>{% endif %}
+    {% for f in d.files %}<a href="/voicelab/out/dialogues/{{ d.name }}/{{ f }}">{{ f }}</a> {% endfor %}</p>
+  {% else %}<p class="muted">Aucun.</p>{% endfor %}
+</div>
+<script>
+const VOICES = {{ voices|map(attribute='slug')|list|tojson }};
+const NAMES = {{ voices|map(attribute='name')|list|tojson }};
+async function checkScript(){
+  const fd = new FormData(document.getElementById('dlg'));
+  const r = await (await fetch('/voicelab/dialogue/check', {method:'POST', body: fd})).json();
+  const box = document.getElementById('cast');
+  if(!r.ok){ box.innerHTML = '<div class="notice err" style="white-space:pre-line"></div>'; box.firstChild.textContent = r.error; return; }
+  box.innerHTML = '<p class="muted">' + r.lines + ' répliques. Distribution :</p>';
+  const tbl = document.createElement('table');
+  r.characters.forEach(c => {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.textContent = c;
+    const sel = document.createElement('select'); sel.name = 'cast:' + c;
+    sel.append(new Option('— choisir —', ''));
+    VOICES.forEach((v, i) => sel.append(new Option(NAMES[i], v, false, r.guess[c] === v)));
+    const td2 = document.createElement('td'); td2.append(sel); tr.append(td, td2); tbl.append(tr);
+  });
+  box.append(tbl);
+}
+const card = document.getElementById('task');
+if(card){ const tid = card.dataset.task; const t = setInterval(async () => {
+  const s = await (await fetch('/voicelab/tasks/' + tid)).json();
+  document.getElementById('task-label').textContent = s.done + '/' + s.total;
+  if(s.total) document.getElementById('task-bar').style.width = (100*s.done/s.total) + '%';
+  if(s.status !== 'running'){ clearInterval(t);
+    const pill = document.getElementById('task-pill'), out = document.getElementById('task-out');
+    if(s.status === 'done'){ pill.textContent = 'Terminé · ' + s.result.duration.toFixed(1) + ' s'; pill.className = 'pill ok';
+      const a = document.createElement('audio'); a.controls = true; a.src = '/voicelab/out/dialogues/' + s.result.folder + '/dialogue.' + (s.result.outputs.mp3 ? 'mp3' : 'wav'); out.append(a);
+    } else { pill.textContent = 'Erreur'; pill.className = 'pill err'; out.textContent = s.error; out.style.whiteSpace = 'pre-line'; }
+  }}, 1500); }
+</script>
+{% endblock %}

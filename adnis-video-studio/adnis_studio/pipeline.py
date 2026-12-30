@@ -26,7 +26,7 @@ from .render import concat, finalize, render_segment
 from .scriptgen import (QuotaUnavailable, StoryboardError, gemini_storyboard, manual_storyboard,
                         offline_storyboard, validate_storyboard)
 from .subtitles import build_srt
-from .tts import synthesize
+from .tts import engine_fingerprint, synthesize
 
 try:  # Unix only; on Windows CPU/RAM figures are simply not recorded
     import resource
@@ -291,16 +291,22 @@ class Job:
         scenes = self._all_scenes(sb)
         for i, sc in enumerate(scenes, 1):
             self.progress("narration", i - 1, len(scenes))
-            key = hashlib.sha1(f"{engine}|{preset.get('tts_voice')}|{sc['narration']}".encode()).hexdigest()[:10]
+            scene_engine = f"voicelab:{sc['voice']}" if sc.get("voice") else engine
+            material = f"{scene_engine}|{preset.get('tts_voice')}|{sc['narration']}"
+            fp = engine_fingerprint(scene_engine, self.settings)
+            if fp:
+                material += f"|{fp}"
+            key = hashlib.sha1(material.encode()).hexdigest()[:10]
             wav = self.path("audio", f"{sc['id']}-{key}.wav")
             if wav.is_file():
                 from .ffmpeg import probe_duration
                 dur = probe_duration(wav)
             else:
                 dur = synthesize(sc["narration"], wav, language=preset["language"], preset=preset,
-                                 settings=self.settings, engine=engine)
-                self.ledger.record(f"tts-{engine}", "synthesize", job_id=self.id, units=len(sc["narration"]))
-            audio[sc["id"]] = {"path": str(wav), "seconds": dur}
+                                 settings=self.settings, engine=scene_engine)
+                self.ledger.record(f"tts-{scene_engine.split(':')[0]}", "synthesize", job_id=self.id,
+                                   units=len(sc["narration"]))
+            audio[sc["id"]] = {"path": str(wav), "seconds": dur, "engine": scene_engine}
         self.progress("narration", len(scenes), len(scenes))
         self.update(audio=audio, status="narrated")
         total = sum(audio[s["id"]]["seconds"] for s in sb["scenes"])
@@ -430,6 +436,20 @@ class Job:
     def revoke_approval(self) -> None:
         self.update(approval={"approved": False}, status="awaiting_approval")
         self.log("Approval revoked")
+
+    def set_voice(self, engine: str) -> None:
+        """Narration voice for the whole job: espeak, piper, none or voicelab:<profile>."""
+        engine = (engine or "").strip()
+        if engine.startswith("voicelab:"):
+            from .voicelab.library import VoiceLibrary
+            lib = VoiceLibrary(self.settings.voicelab_dir / "profiles")
+            slug = engine.split(":", 1)[1]
+            if not lib.exists(slug) or not lib.get(slug)["ready"]:
+                raise JobError(f"Voice Lab profile '{slug}' is missing or has no voice embedding")
+        elif engine not in ("", "espeak", "piper", "none"):
+            raise JobError(f"Unknown narration engine '{engine}'")
+        self.update(tts_engine=engine, approval={"approved": False})
+        self.log(f"Narration voice set to {engine or 'default (' + self.settings.tts_engine + ')'}")
 
     def set_youtube_url(self, url: str) -> None:
         url = url.strip()

@@ -42,6 +42,11 @@ class Settings:
     wp_seo_plugin: str = "none"
     allow_paid_apis: bool = False
     music_file: str = ""
+    voicelab_python: str = ""
+    voicelab_backend: str = "openvoice"
+    voicelab_device: str = "auto"
+    voicelab_models: str = ""
+    voicelab_timeout: int = 600
 
     @property
     def jobs_dir(self) -> Path:
@@ -54,6 +59,21 @@ class Settings:
     @property
     def library_dir(self) -> Path:
         return self.data_dir / "library"
+
+    @property
+    def voicelab_dir(self) -> Path:
+        return self.data_dir / "voicelab"
+
+    @property
+    def voicelab_models_dir(self) -> Path:
+        return Path(self.voicelab_models) if self.voicelab_models else self.voicelab_dir / "models"
+
+    @property
+    def voicelab_python_path(self) -> Path:
+        if self.voicelab_python:
+            return Path(self.voicelab_python)
+        env = self.voicelab_dir / "env"
+        return env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
     @property
     def ledger_path(self) -> Path:
@@ -84,6 +104,11 @@ class Settings:
             wp_seo_plugin=(env.get("WP_SEO_PLUGIN", "none") or "none").lower(),
             allow_paid_apis=_bool(env.get("ALLOW_PAID_APIS"), False),
             music_file=env.get("MUSIC_FILE", ""),
+            voicelab_python=env.get("VOICELAB_PYTHON", ""),
+            voicelab_backend=(env.get("VOICELAB_BACKEND", "openvoice") or "openvoice").lower(),
+            voicelab_device=(env.get("VOICELAB_DEVICE", "auto") or "auto").lower(),
+            voicelab_models=env.get("VOICELAB_MODELS", ""),
+            voicelab_timeout=int(env.get("VOICELAB_TIMEOUT", "600") or 600),
         )
         for k, v in overrides.items():
             setattr(s, k, v)

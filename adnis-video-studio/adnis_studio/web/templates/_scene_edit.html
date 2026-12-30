@@ -8,6 +8,11 @@
     <div><label>Section</label><select name="section_{{ sc.id }}">{% for s in sections %}<option {{ 'selected' if s==sc.section }}>{{ s }}</option>{% endfor %}</select></div>
     <div><label>Visuel</label><select name="visual_{{ sc.id }}">{% for v in ('video','image','card') %}<option {{ 'selected' if v==sc.visual_type }}>{{ v }}</option>{% endfor %}</select></div>
     <div><label>Chapitre YouTube</label><input type="text" name="chapter_{{ sc.id }}" value="{{ sc.chapter or '' }}"></div>
+    {% if vl_voices or sc.voice %}<div><label>Voix (personnage)</label><select name="voice_{{ sc.id }}">
+      <option value="">Voix du projet</option>
+      {% for v in vl_voices %}<option value="{{ v.id }}" {{ 'selected' if v.id == 'voicelab:' ~ (sc.voice or '') }}>{{ v.label }}</option>{% endfor %}
+      {% if sc.voice and ('voicelab:' ~ sc.voice) not in vl_voices|map(attribute='id')|list %}<option value="{{ sc.voice }}" selected>{{ sc.voice }} (introuvable)</option>{% endif %}
+    </select></div>{% endif %}
   </div>
   <label>Narration</label><textarea name="narration_{{ sc.id }}">{{ sc.narration }}</textarea>
   <div class="row">
