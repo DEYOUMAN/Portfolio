@@ -82,6 +82,19 @@ Un rendu interrompu reprend où il s'est arrêté : relancer la même commande.
 
 ---
 
+### Voice Lab : voix clonées FR/EN (facultatif)
+
+Voix naturelles clonées à partir d'enregistrements **autorisés** (OpenVoice V2 + MeloTTS, licences MIT, gratuit, local).
+Installées dans un environnement séparé : le studio, espeak-ng et Piper ne sont pas touchés.
+
+```bash
+adnis-studio voicelab install        # ajouter --gpu pour une carte NVIDIA
+```
+
+Puis menu **Voice Lab** : créer une voix (avec son autorisation), la tester, écrire des dialogues à plusieurs
+personnages, générer par lot, exporter en WAV/MP3, sauvegarder/restaurer la bibliothèque. Dans un projet,
+choisir la voix off (ou une voix par scène). Guide complet : [docs/voice-lab.md](docs/voice-lab.md).
+
 ## Lancer Brio Career : la vague de 20 sujets ★
 
 Le plan de contenu (Google Doc « Brio Career ») prévoit 50 sujets, dont 20 ★ à produire en premier, chacun en vidéo longue + short, en anglais et en français.
@@ -117,7 +130,8 @@ adnis_studio/
   ingest.py      texte, URL, PDF, DOCX, HTML → article normalisé
   scriptgen.py   Gemini (gratuit, plafonné) / hors ligne / script manuel → storyboard validé
   media.py       médiathèque, cache, Pixabay, Pexels, cartes de marque, provenance
-  tts.py         espeak-ng / Piper / silencieux
+  tts.py         espeak-ng / Piper / silencieux / voicelab:<voix>
+  voicelab/      voix clonées : bibliothèque, dialogues, lots, sauvegardes, client du moteur isolé
   render.py      segments FFmpeg par scène (cache par empreinte), concaténation, sous-titres, musique
   graphics.py    cartes de marque, miniature
   metadata.py    métadonnées YouTube (chapitres), HTML WordPress

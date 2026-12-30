@@ -1,6 +1,12 @@
 # Voice Lab: implementation plan
 
-Status: plan agreed in session, implemented incrementally (see "Increments").
+Status: increments 1–6 done. Verified for real on CPU (Linux, Python 3.11, torch 2.2.2): install, offline
+self-test, embedding extraction, FR + EN generation from one profile, speed control, dialogue render and a
+full video job narrated with a cloned voice. GPU path is implemented but untested here (no GPU).
+
+Upstream issue found: `ToneColorConverter(..., enable_watermark=False)` raises TypeError (the kwarg is
+forwarded to the base class). The worker builds the converter without the watermarker instead, so the
+`wavmark` dependency is not needed.
 
 ## 1. Current architecture (inspected 2026-12-30)
 

@@ -31,7 +31,7 @@ adnis-studio = "adnis_studio.cli:main"
 include = ["adnis_studio*"]
 
 [tool.setuptools.package-data]
-adnis_studio = ["web/templates/*.html", "web/static/*"]
+adnis_studio = ["web/templates/*.html", "web/static/*", "voicelab/worker/*.py", "voicelab/worker/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

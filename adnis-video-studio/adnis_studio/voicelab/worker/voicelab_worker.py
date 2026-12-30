@@ -108,10 +108,17 @@ class OpenVoiceBackend:
         conv_dir = self.models_dir / "OpenVoiceV2" / "converter"
         if not (conv_dir / "checkpoint.pth").is_file():
             raise WorkerError(f"OpenVoice V2 converter not found in {conv_dir}. Run the installer.", "models_missing")
-        from openvoice.api import ToneColorConverter
+        from openvoice.api import OpenVoiceBaseClass, ToneColorConverter
 
-        self.converter = ToneColorConverter(str(conv_dir / "config.json"), device=self.device,
-                                            enable_watermark=False)
+        class _Converter(ToneColorConverter):
+            # Upstream forwards enable_watermark to a base class that rejects it, and the default
+            # (True) needs the extra 'wavmark' model. Build the converter without the watermarker.
+            def __init__(self, config_path, device):
+                OpenVoiceBaseClass.__init__(self, config_path, device=device)
+                self.watermark_model = None
+                self.version = getattr(self.hps, "_version_", "v1")
+
+        self.converter = _Converter(str(conv_dir / "config.json"), device=self.device)
         self.converter.load_ckpt(str(conv_dir / "checkpoint.pth"))
         self.sample_rate = self.converter.hps.data.sampling_rate
         self._tts: dict = {}
