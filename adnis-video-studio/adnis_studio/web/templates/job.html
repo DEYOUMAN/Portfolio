@@ -14,6 +14,8 @@
     <div>{% if running %}<div class="progress"><div id="prog-bar" style="width:{{ (100*prog.done/prog.total) if prog.total else 5 }}%"></div></div>{% endif %}</div>
   </div>
   {% if st.error %}<div class="notice err">{{ st.error }}</div>{% endif %}
+  {% if robotic %}<div class="notice err">Voix robotique espeak-ng utilisée ({{ robotic|length }} scène(s)) : réservée aux tests, la validation est bloquée.
+    Choisissez une voix <a href="#voice">Voice Lab ou Piper</a>, puis « Reconstruire ».</div>{% endif %}
   {% if sb and sb.warnings %}{% for w in sb.warnings %}<div class="notice">{{ w }}</div>{% endfor %}{% endif %}
   {% if sb and sb.fact_check %}<details open><summary>À vérifier avant publication ({{ sb.fact_check|length }})</summary>
     <ul>{% for f in sb.fact_check %}<li>{{ f }}</li>{% endfor %}</ul></details>{% endif %}

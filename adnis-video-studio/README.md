@@ -156,6 +156,6 @@ Tests : `pip install -e ".[dev]" && pytest` (Gemini, Pixabay et WordPress simul�
 ## Pas encore fait / à faire par Aissata
 
 - Tester en conditions réelles avec **vos** clés Gemini et Pixabay, et votre WordPress LWS (le code est testé avec des réponses simulées).
-- Choisir la **voix** (Piper recommandé) et éventuellement une **musique** libre de droits.
+- Choisir la **voix** : une voix clonée Voice Lab (recommandé, cf. docs/voice-lab.md) ou Piper. espeak-ng est robotique : tests uniquement, la validation d'une vidéo narrée avec espeak est bloquée et éventuellement une **musique** libre de droits.
 - Envoi YouTube automatique (privé) : volontairement non fait, à n'ajouter qu'après accord explicite (OAuth Google).
 - Mesurer le temps de rendu sur le Core i5 (affiché après chaque rendu). Référence : 2,6 min de vidéo 1080p rendues en ~70 s sur 4 cœurs de serveur.

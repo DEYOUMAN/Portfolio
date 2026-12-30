@@ -8,6 +8,7 @@ from .conftest import SAMPLE
 
 
 def test_web_flow(settings):
+    settings.tts_engine = "none"  # espeak is test-only and blocks approval
     app = create_app(settings)
     c = TestClient(app)
     assert c.get("/").status_code == 200

@@ -15,7 +15,7 @@ def run_checks(settings) -> list[dict]:
     add("FFmpeg", bool(shutil.which("ffmpeg") and shutil.which("ffprobe")),
         "ffmpeg + ffprobe on PATH" if shutil.which("ffmpeg") else "Install FFmpeg", required=True)
     engines = available_engines(settings)
-    add("Voice (espeak-ng)", engines["espeak"], "Free offline TTS, FR/EN" if engines["espeak"]
+    add("Voice (espeak-ng)", engines["espeak"], "Robotic test voice only (publication blocked)" if engines["espeak"]
         else "Install espeak-ng (apt/brew/choco)", required=settings.tts_engine == "espeak")
     add("Voice (Piper)", engines["piper"], "Natural offline voice" if engines["piper"]
         else "Optional: install Piper and set PIPER_MODEL_EN / PIPER_MODEL_FR")

@@ -121,6 +121,8 @@ Lab prêtes. Dans le script, chaque scène peut aussi recevoir une voix (personn
 - Changer de voix ne refait que la narration (cache par scène) puis le rendu ; la validation humaine
   est retirée, comme pour toute modification.
 - Re-extraire l'empreinte d'une voix invalide automatiquement les narrations faites avec l'ancienne.
+- Voix par défaut de tous les projets : `TTS_ENGINE=voicelab:<identifiant>` dans `.env` (ex. `voicelab:narratrice-brio`).
+- espeak-ng (voix robotique) reste disponible pour les essais, mais une vidéo narrée avec espeak ne peut pas être validée.
 - Sans Voice Lab installé, rien ne change : espeak-ng, Piper et le mode silencieux fonctionnent comme avant.
 - Le champ YouTube « contenu synthétique ou modifié » reste coché par le studio : une voix clonée
   doit être déclarée comme telle.

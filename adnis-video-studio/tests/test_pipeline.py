@@ -12,6 +12,7 @@ from .conftest import SAMPLE
 
 @pytest.fixture
 def job(settings):
+    settings.tts_engine = "none"  # publishable test voice (espeak blocks approval, see below)
     store = JobStore(settings)
     return store.create_from_input(preset="smoke-test", rights_basis="owned", confirmed_by="tester", file=SAMPLE)
 
@@ -118,3 +119,21 @@ def test_quota_mode_gemini_sets_waiting(settings):
     with pytest.raises(QuotaUnavailable):
         j.generate_storyboard("gemini")
     assert j.state["status"] == "waiting_quota"
+
+
+def test_robotic_espeak_voice_cannot_be_approved(settings):
+    import shutil
+    if not shutil.which("espeak-ng"):
+        pytest.skip("espeak-ng not installed")
+    settings.tts_engine = "espeak"
+    job = JobStore(settings).create_from_input(preset="smoke-test", rights_basis="owned", confirmed_by="t", file=SAMPLE)
+    job.run_all(include_short=False)
+    assert job.robotic_scenes()
+    with pytest.raises(JobError, match="robotique"):
+        job.approve("A")
+    job.set_voice("none")
+    job.narrate()
+    job.render("long")
+    assert not job.robotic_scenes()
+    job.approve("A")
+    assert job.state["approval"]["approved"]

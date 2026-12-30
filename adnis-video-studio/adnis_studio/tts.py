@@ -41,7 +41,7 @@ def engine_fingerprint(engine: str, settings) -> str:
 def engine_choices(settings) -> list[dict]:
     """Narration voices offered in the UI: built-in engines + ready Voice Lab profiles."""
     eng = available_engines(settings)
-    out = [{"id": "espeak", "label": "espeak-ng (voix de base)", "ok": eng["espeak"]},
+    out = [{"id": "espeak", "label": "espeak-ng (robotique, tests uniquement)", "ok": eng["espeak"]},
            {"id": "piper", "label": "Piper", "ok": eng["piper"]}]
     if eng["voicelab"]:
         from .voicelab.library import VoiceLibrary

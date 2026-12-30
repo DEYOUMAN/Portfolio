@@ -118,7 +118,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                       outputs=job.outputs(), sections=SECTIONS, running=is_running(job_id),
                       library=lib.items(), wp_configured=bool(settings.wp_url and settings.wp_app_password),
                       gemini=bool(settings.gemini_api_key), voice_choices=engine_choices(settings),
-                      vl_voices=[c for c in engine_choices(settings) if c["id"].startswith("voicelab:")])
+                      vl_voices=[c for c in engine_choices(settings) if c["id"].startswith("voicelab:")],
+                      robotic=job.robotic_scenes())
 
     @app.post("/jobs/{job_id}/voice")
     def set_voice(job_id: str, engine: str = Form("")):

@@ -417,14 +417,27 @@ class Job:
         report["renders"] = st.get("renders", {})
         self._write("output/cost-report.json", report)
         self.update(status="awaiting_approval")
+        if self.robotic_scenes():
+            self.log("Narration uses the robotic espeak-ng voice: test only, approval is blocked", "warning")
         if "[ADD" in yt["description"] or "[AJOUTER" in yt["description"]:
             self.log("YouTube description still contains a placeholder (product link) to fill in", "warning")
         self.log("Publishing package ready (thumbnail, YouTube metadata, WordPress body, provenance, cost report)")
         return yt
 
+    ROBOTIC_ENGINES = ("espeak",)
+
+    def robotic_scenes(self) -> list[str]:
+        """Scenes narrated by espeak-ng: robotic voice, for tests only, never for publication."""
+        default = self.state.get("tts_engine") or self.settings.tts_engine
+        return [sid for sid, a in (self.state.get("audio") or {}).items()
+                if (a.get("engine") or default).split(":")[0] in self.ROBOTIC_ENGINES]
+
     def approve(self, by: str, note: str = "") -> dict:
         if "video" not in self.outputs():
             raise JobError("Nothing to approve: render the video first")
+        if self.robotic_scenes():
+            raise JobError("La voix espeak-ng (robotique) est réservée aux tests et ne peut pas être publiée. "
+                           "Choisissez une voix Voice Lab (ou Piper) puis « Reconstruire ».")
         if not by.strip():
             raise JobError("Approver name is required")
         approval = {"approved": True, "by": by.strip(), "at": _now(), "note": note,
